@@ -6,6 +6,8 @@ A citizen submits a photo, location and severity estimate. The server runs YOLO1
 
 ## Run locally
 
+On Windows with Python and Node installed, double-click **Start Namma Road.cmd**. It prepares the environment, builds the app and opens http://127.0.0.1:4000/. Keep the console open. Opening index.html directly cannot run the API. If the server is already running, just open the local URL.
+
 Use Python 3.12 and Node.js 22.12+ or 24 with npm. Run these commands from the repository root. The setup needs internet access for packages and a one-time model download.
 
 ```sh
@@ -77,7 +79,20 @@ Use HTTPS for a remote API. Instead of `--gps`, `--coords 11.02 76.99` assigns a
 
 [The pretrained YOLO11n model by tahaUgan](https://huggingface.co/tahaUgan/pothole-yolo11n) is downloaded separately. The [pinned revision](https://huggingface.co/tahaUgan/pothole-yolo11n/tree/5cc2892b1366ca3c70d4ef4b13f1a940dddb2cc5) lists CC BY 4.0. See the model card for attribution and terms. The downloader verifies SHA-256 before installing the ONNX file. No weights or training photos are in this repository.
 
-OpenCV letterboxes RGB inputs to 320 × 320. The detector keeps potholes (class 0), excludes the manhole class, applies a 0.35 confidence threshold and suppresses overlapping boxes at 0.45 IoU. Photos can produce missed or incorrect detections. The system does not estimate depth or establish whether a road is safe to drive.
+OpenCV letterboxes RGB inputs to 320 × 320. After filtering manholes, a locally trained classification layer adjusts the pothole scores using 64 features from each candidate. The app uses a 0.70 threshold and non-maximum suppression at 0.45 IoU. The backbone and box regression remain frozen. Photos can produce missed or incorrect detections. The system does not estimate depth or establish whether a road is safe to drive.
+
+### Training and evaluation
+
+The fitted weights are in [backend/head.json](backend/head.json). To reproduce with the verified ONNX model installed, run `python train.py` to download the [pinned YOLO dataset](https://huggingface.co/datasets/rupesh002/pothole-detection-dataset) and extract features. Then run `python fit.py` to train, evaluate and replace the weights and metrics. Restart the API to load new weights. No PyTorch or GPU is needed.
+
+After removing exact duplicate images and a malformed annotation, 416 images supplied 19,279 candidate boxes. A logistic layer learned corrections to the frozen logits with Adam. The 68-image tuning set selected 80 steps and a 0.70 cutoff. The archive's validation split supplied the 129 held-out images. Each prediction can match one label at IoU ≥ 0.5. [Metrics](metrics.json) use model-space boxes before pixel rounding.
+
+| Configuration | Precision | Recall | F1 | Correct detections | False positives | Missed |
+|---|---:|---:|---:|---:|---:|---:|
+| Original at 0.35 | 73.1% | 49.5% | 59.1% | 106 | 39 | 108 |
+| Trained layer at 0.70 | 73.9% | 52.8% | 61.6% | 113 | 40 | 101 |
+
+This compares two operating configurations. Overlap with the original model's pretraining data is unknown. The test cannot establish performance on a particular camera, road network or weather condition. Keep human review enabled.
 
 ## API and data
 

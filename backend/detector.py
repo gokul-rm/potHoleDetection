@@ -1,5 +1,6 @@
 """YOLO11n inference via OpenCV DNN. Only class 0 denotes a pothole."""
 
+import json
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -9,6 +10,8 @@ import cv2
 import numpy as np
 import requests
 from PIL import Image, ImageOps, UnidentifiedImageError
+
+from .head import forward, score
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "instance/pothole.onnx"
@@ -79,9 +82,10 @@ def boxes(output, width, height, scale, left, top, threshold):
 
 
 class Detector:
-    def __init__(self, path=MODEL, threshold=0.35):
+    def __init__(self, path=MODEL, threshold=None):
         self.path = path
-        self.threshold = threshold
+        self.head = json.loads(Path(__file__).with_name("head.json").read_text())
+        self.threshold = self.head["threshold"] if threshold is None else threshold
         self.net = None
         self.lock = Lock()
 
@@ -103,5 +107,7 @@ class Detector:
                     )
                 self.net = cv2.dnn.readNetFromONNX(str(self.path))
             self.net.setInput(cv2.dnn.blobFromImage(padded, 1.0 / 255))
-            output = self.net.forward()
+            raw, features = forward(self.net)
+            output = score(raw, features, self.head)[None]
+            output[0, 5] = 0  # Manhole candidates were removed before rescoring.
         return boxes(output, width, height, scale, left, top, self.threshold)

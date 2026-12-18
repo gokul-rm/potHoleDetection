@@ -17,6 +17,7 @@ def main():
     official.add_argument("authority", choices=regions["authorities"])
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=4000)
+    parser.add_argument("--open", action="store_true", help="Open the local dashboard")
     args = parser.parse_args()
     if args.command == "model":
         download()
@@ -37,6 +38,11 @@ def main():
     if not (ROOT / "dist/index.html").exists():
         print("API only. Run npm ci and npm run build for the dashboard.")
     print(f"Namma Road listening at http://{args.host}:{args.port}", flush=True)
+    if args.open and args.host == "127.0.0.1":
+        import webbrowser
+        from threading import Timer
+
+        Timer(1, webbrowser.open, args=(f"http://127.0.0.1:{args.port}",)).start()
     serve(app, host=args.host, port=args.port, max_request_body_size=11 * 1024 * 1024)
 
 

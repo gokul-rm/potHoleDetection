@@ -1,0 +1,24 @@
+{
+  "train": 416,
+  "tune": 68,
+  "step": 80,
+  "threshold": 0.7,
+  "baseline": {
+    "images": 129,
+    "tp": 106,
+    "fp": 39,
+    "fn": 108,
+    "precision": 0.731,
+    "recall": 0.4953,
+    "f1": 0.5905
+  },
+  "trained": {
+    "images": 129,
+    "tp": 113,
+    "fp": 40,
+    "fn": 101,
+    "precision": 0.7386,
+    "recall": 0.528,
+    "f1": 0.6158
+  }
+}
